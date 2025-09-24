@@ -5,6 +5,8 @@ module BigInt exposing
   , compare
   )
 
+import Maybe.Extra
+
 type BigInt = BigInt
   { isNegative : Bool
   , digits : List Int
@@ -38,11 +40,19 @@ fromInt n =
     }
 
 toInt : BigInt -> Maybe Int
-toInt bi =
+toInt ((BigInt a) as bi) =
   if isTooLargeForInt bi then
     Nothing
   else
-    Debug.todo "toInt"
+    let
+        sign = if a.isNegative then -1 else 1
+        absNum = 
+          List.foldr
+            (\d acc -> acc * 10 + d)
+            0
+            a.digits
+    in
+    Just (sign * absNum)
 
 maxInt : BigInt
 maxInt =
@@ -87,4 +97,40 @@ flipOrder order =
 
 fromString : String -> Maybe BigInt
 fromString str =
-  Nothing
+  let
+      isNegative = String.startsWith "-" str
+
+      strWithoutMinus =
+        if isNegative then 
+          String.dropLeft 1 str
+        else
+          str
+      maybeDigits =
+        strWithoutMinus
+        |> String.reverse
+        |> String.toList
+        |> Maybe.Extra.combineMap charToDigit
+  in
+  case maybeDigits of
+    Nothing -> Nothing
+    Just digits ->
+        Just (BigInt 
+          { isNegative = isNegative
+          , digits = digits
+          }
+          )
+
+charToDigit : Char -> Maybe Int
+charToDigit c =
+  case c of
+    '0' -> Just 0
+    '1' -> Just 1
+    '2' -> Just 2
+    '3' -> Just 3
+    '4' -> Just 4
+    '5' -> Just 5
+    '6' -> Just 6
+    '7' -> Just 7
+    '8' -> Just 8
+    '9' -> Just 9
+    _ -> Nothing

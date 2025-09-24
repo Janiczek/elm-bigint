@@ -9,9 +9,10 @@ import BigInt
 suite : Test
 suite =
     Test.describe "BigInt"
-      [ Test.fuzz
-          Fuzz.int
-          "fromInt / toInt" <| \int ->
+      [ Test.describe "fromInt / toInt"
+        [ Test.fuzz
+            Fuzz.int
+            "roundabout" <| \int ->
         int
         |> BigInt.fromInt
         |> BigInt.toInt
@@ -22,6 +23,17 @@ suite =
           BigInt.fromString "90071992547409910"
           |> Maybe.andThen BigInt.toInt
           |> Expect.equal Nothing
+        , Test.test "0" <| \() -> 
+            0
+            |> BigInt.fromInt
+            |> BigInt.toInt
+            |> Expect.equal (Just 0)
+        , Test.test "-0" <| \() -> 
+            -0
+            |> BigInt.fromInt
+            |> BigInt.toInt
+            |> Expect.equal (Just 0)
+        ]
       , Test.describe "fromString"
           [ Test.test "letters don't work" <|
               \() ->
@@ -30,7 +42,7 @@ suite =
           , Test.test "digits work" <|
               \() ->
                 BigInt.fromString "123"
-                |> Expect.equal Nothing
+                |> Expect.equal (Just (BigInt.fromInt 123))
           , Test.test "huge numbers work" <|
               \() ->
                 BigInt.fromString
@@ -38,12 +50,19 @@ suite =
                 |> Expect.notEqual Nothing
           , Test.fuzz
               Fuzz.int
-              "fromInt / toInt" <| \int ->
+              "roundbout" <| \int ->
               int
               |> String.fromInt
               |> BigInt.fromString
               |> Maybe.andThen BigInt.toInt
               |> Expect.equal (Just int)
+          , Test.test
+              "roundbout: 0" <| \() ->
+              0
+              |> String.fromInt
+              |> BigInt.fromString
+              |> Maybe.andThen BigInt.toInt
+              |> Expect.equal (Just 0)
           ]
       , Test.describe "compare"
         [ Test.fuzz2 Fuzz.int Fuzz.int
@@ -132,7 +151,21 @@ suite =
                 (BigInt.fromInt -1)
                 (BigInt.fromInt -1)
                 |> Expect.equal EQ
-        , Test.todo
-            "compare BigInts bigger than ints"
+        , Test.test "x-large,LT" <| \() ->
+            Maybe.map2 BigInt.compare
+        (BigInt.fromString "90071992547409910")
+        (BigInt.fromString "90071992547409920")
+                |> Expect.equal (Just LT)
+        , Test.test "x-large,EQ" <| \() ->
+            Maybe.map2 BigInt.compare
+        (BigInt.fromString "90071992547409920")
+        (BigInt.fromString "90071992547409920")
+                |> Expect.equal (Just EQ)
+        , Test.test "x-large,GT" <| \() ->
+            Maybe.map2 BigInt.compare
+        (BigInt.fromString "90071992547409920")
+        (BigInt.fromString "90071992547409910")
+                |> Expect.equal (Just GT)
+
         ]
       ]
